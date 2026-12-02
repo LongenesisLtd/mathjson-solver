@@ -1701,6 +1701,50 @@ Creates a time delta representing a number of minutes.
 ["Add", "2025-01-10T10:00:00", ["TimeDeltaMinutes", 45]] # "2025-01-10T10:45:00"
 ```
 
+### Date Differences
+
+`DateDiff*` constructs take a start and an end date or datetime (ISO strings, or the output of `Today`, `Now`, `Strptime`) and return a number: `end - start`. The result is negative when `end` is before `start`. Date-only strings are treated as midnight. Mixing timezone-aware and timezone-naive inputs raises an error. Naive inputs are compared as-is, with no timezone or DST adjustment.
+
+#### DateDiffSeconds
+Seconds from start to end.
+
+```python
+["DateDiffSeconds", "2025-01-10T10:00:00", "2025-01-10T10:01:30"]   # 90
+```
+
+#### DateDiffMinutes
+Minutes from start to end. Fractional when the difference is not a whole number of minutes.
+
+```python
+["DateDiffMinutes", "2025-01-10T10:00:00", "2025-01-10T10:45:00"]   # 45
+```
+
+#### DateDiffHours
+Hours from start to end. Fractional when the difference is not a whole number of hours.
+
+```python
+["DateDiffHours", "2025-01-10", "2025-01-11"]                       # 24
+["DateDiffHours", "2025-01-10T10:00:00", "2025-01-10T10:30:00"]     # 0.5
+```
+
+#### DateDiffDays
+Days from start to end. Fractional when the difference is not a whole number of days; wrap in `Floor` for whole days.
+
+```python
+["DateDiffDays", "2000-01-15", ["Today"]]                           # 9818
+["DateDiffDays", "2025-01-10", "2025-01-11T12:00:00"]               # 1.5
+["Floor", ["DateDiffDays", "2025-01-10", "2025-01-11T12:00:00"]]    # 1
+```
+
+#### DateDiffYears
+Number of complete calendar years from start to end, as an integer (an age). A year is complete once the month, day and time of day of the start have been reached; a February 29 start completes its year on March 1 in non-leap years.
+
+```python
+["DateDiffYears", "2000-06-15", "2026-06-14"]                       # 25
+["DateDiffYears", "2000-06-15", "2026-06-15"]                       # 26
+["DateDiffYears", "dob", ["Today"]]                                 # age in years
+```
+
 ### Combining Date Operations
 
 Date functions can be chained together for complex date calculations:
@@ -2275,6 +2319,11 @@ Evaluating a `["Function", ...]` expression outside of such a context (i.e. not 
 - [TimeDeltaWeeks](#timedeltaweeks) - Week time delta
 - [TimeDeltaHours](#timedeltahours) - Hour time delta
 - [TimeDeltaMinutes](#timedeltaminutes) - Minute time delta
+- [DateDiffSeconds](#datediffseconds) - Seconds between two dates
+- [DateDiffMinutes](#datediffminutes) - Minutes between two dates
+- [DateDiffHours](#datediffhours) - Hours between two dates
+- [DateDiffDays](#datediffdays) - Days between two dates
+- [DateDiffYears](#datediffyears) - Complete years between two dates (age)
 
 ### Trigonometric Functions
 - [Sin](#sin) - Sine

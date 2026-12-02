@@ -231,3 +231,104 @@ class TestDatetimeWithVariables:
         solver = create_solver({"start_date": "2025-06-01"})
         result = solver(["Strftime", ["Add", "start_date", ["TimeDeltaDays", 10]], "%Y-%m-%d"])
         assert result == "2025-06-11"
+
+
+class TestDateDiff:
+    """Test DateDiff* constructs: DateDiffX(start, end) = end - start."""
+
+    def test_seconds(self):
+        solver = create_solver({})
+        assert solver(["DateDiffSeconds", "2025-01-10T10:00:00", "2025-01-10T10:01:30"]) == 90
+
+    def test_minutes(self):
+        solver = create_solver({})
+        assert solver(["DateDiffMinutes", "2025-01-10T10:00:00", "2025-01-10T10:45:00"]) == 45
+
+    def test_hours(self):
+        solver = create_solver({})
+        assert solver(["DateDiffHours", "2025-01-10", "2025-01-11"]) == 24
+
+    def test_hours_fractional(self):
+        solver = create_solver({})
+        assert solver(["DateDiffHours", "2025-01-10T10:00:00", "2025-01-10T10:30:00"]) == 0.5
+
+    def test_days_date_strings(self):
+        solver = create_solver({})
+        assert solver(["DateDiffDays", "2000-01-15", "2026-12-02"]) == 9818
+
+    def test_days_negative_when_reversed(self):
+        solver = create_solver({})
+        assert solver(["DateDiffDays", "2025-01-11", "2025-01-10"]) == -1
+
+    def test_days_mixed_date_and_datetime(self):
+        solver = create_solver({})
+        assert solver(["DateDiffDays", "2025-01-10", "2025-01-11T12:00:00"]) == 1.5
+
+    def test_days_with_strptime_and_floor(self):
+        solver = create_solver({})
+        result = solver(
+            ["Floor", ["DateDiffDays",
+                ["Strptime", "10/Jan/2025", "%d/%b/%Y"],
+                "2025-01-11T12:00:00"]]
+        )
+        assert result == 1
+
+    def test_days_with_today(self):
+        solver = create_solver({})
+        assert solver(["DateDiffDays", ["Today"], ["Add", ["Today"], ["TimeDeltaDays", 7]]]) == 7
+
+    def test_days_with_variables(self):
+        solver = create_solver({"dob": "2000-01-15", "ref": "2000-02-15"})
+        assert solver(["DateDiffDays", "dob", "ref"]) == 31
+
+    def test_years_before_birthday(self):
+        solver = create_solver({})
+        assert solver(["DateDiffYears", "2000-06-15", "2026-06-14"]) == 25
+
+    def test_years_on_birthday(self):
+        solver = create_solver({})
+        assert solver(["DateDiffYears", "2000-06-15", "2026-06-15"]) == 26
+
+    def test_years_after_birthday(self):
+        solver = create_solver({})
+        assert solver(["DateDiffYears", "2000-06-15", "2026-12-02"]) == 26
+
+    def test_years_same_day_is_zero(self):
+        solver = create_solver({})
+        assert solver(["DateDiffYears", "2025-03-01", "2025-03-01"]) == 0
+
+    def test_years_leap_day_birthday(self):
+        solver = create_solver({})
+        assert solver(["DateDiffYears", "2000-02-29", "2025-02-28"]) == 24
+        assert solver(["DateDiffYears", "2000-02-29", "2025-03-01"]) == 25
+        assert solver(["DateDiffYears", "2000-02-29", "2024-02-29"]) == 24
+
+    def test_years_time_of_day_matters(self):
+        solver = create_solver({})
+        assert solver(["DateDiffYears", "2000-06-15T12:00:00", "2001-06-15T11:59:59"]) == 0
+        assert solver(["DateDiffYears", "2000-06-15T12:00:00", "2001-06-15T12:00:00"]) == 1
+
+    def test_years_negative_when_reversed(self):
+        solver = create_solver({})
+        assert solver(["DateDiffYears", "2026-12-02", "2000-06-15"]) == -26
+
+    def test_unparseable_input_raises(self):
+        solver = create_solver({})
+        with pytest.raises(Exception, match="could not parse"):
+            solver(["DateDiffDays", "not a date", "2025-01-01"])
+
+    def test_none_input_raises(self):
+        solver = create_solver({"d": None})
+        with pytest.raises(Exception, match="could not parse"):
+            solver(["DateDiffYears", "d", "2025-01-01"])
+
+    def test_mixed_timezone_awareness_raises(self):
+        solver = create_solver({})
+        with pytest.raises(Exception, match="timezone"):
+            solver(["DateDiffSeconds", "2025-01-01T00:00:00+00:00", "2025-01-02T00:00:00"])
+        with pytest.raises(Exception, match="timezone"):
+            solver(["DateDiffYears", "2025-01-01T00:00:00+00:00", "2025-01-02T00:00:00"])
+
+    def test_timezone_aware_inputs(self):
+        solver = create_solver({})
+        assert solver(["DateDiffHours", "2025-01-01T00:00:00+00:00", "2025-01-01T00:00:00+02:00"]) == -2
