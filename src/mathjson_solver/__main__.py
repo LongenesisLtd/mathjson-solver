@@ -4,10 +4,14 @@ from collections.abc import Callable, Iterable
 from functools import reduce
 import math
 
-from ._code import Sym, Expr, Lit, mark, unmark
+from ._code import Sym, Expr, Lit, LegacyLn, mark, unmark
 
 from ._common import comparison_safe_converter
-from ._exceptions import MathJSONExpression, MathJSONException
+from ._exceptions import (
+    ConstructDisabledError,
+    MathJSONExpression,
+    MathJSONException,
+)
 
 # def requires_array(func):
 #     def inner1(*args, **kwargs):
@@ -37,10 +41,14 @@ def translate_v1_mathjson(expr: MathJSONExpression) -> MathJSONExpression:
     existing expressions don't need to be hand-migrated to keep working
     while still gaining access to functions added in 2.x.
     """
+    return _translate_v1(expr, "Ln")
+
+
+def _translate_v1(expr: MathJSONExpression, ln: str) -> MathJSONExpression:
     if isinstance(expr, list):
         if len(expr) == 2 and expr[0] == "Log":
-            return ["Ln", translate_v1_mathjson(expr[1])]
-        return [translate_v1_mathjson(item) for item in expr]
+            return [ln, _translate_v1(expr[1], ln)]
+        return [_translate_v1(item, ln) for item in expr]
     return expr
 
 
@@ -362,9 +370,13 @@ def If(f, c, solver_parameters, s):
             if f(x[0], c):
                 try:
                     return f(x[1], c)
+                except ConstructDisabledError:
+                    raise
                 except MathJSONException:
                     # Branch failed, try next condition
                     continue
+        except ConstructDisabledError:
+            raise
         except MathJSONException:
             return f(s[-1], c)  # return default value (else)
 
@@ -773,6 +785,25 @@ constructs = {
 }
 
 
+# Names for the same construct that don't share a function object in
+# `constructs`. Aliases that do share one are found by identity.
+_SEPARATELY_DEFINED_ALIASES = [
+    {"Array", "List"},
+    {"Binomial", "Choose"},
+    {"Log2", "Lb"},
+    {"Log10", "Lg"},
+]
+
+
+def _with_aliases(names: frozenset) -> frozenset:
+    """`names`, plus every other name of the constructs they refer to."""
+    disabled = {id(constructs[name]) for name in names if name in constructs}
+    for group in _SEPARATELY_DEFINED_ALIASES:
+        if names & group:
+            disabled.update(id(constructs[name]) for name in group)
+    return names | {name for name, fn in constructs.items() if id(fn) in disabled}
+
+
 def create_mathjson_solver(
     solver_parameters: dict[str, _Any],
     legacy_v1: bool = False,
@@ -788,23 +819,30 @@ def create_mathjson_solver(
 
     `blacklist`, if given, is an iterable of construct names (e.g.
     `["PowerSet", "Permutations"]`) that this solver instance refuses to
-    evaluate - deployments can disable individual constructs they don't
-    want available for their expression sources, independent of what
-    the library implements. Attempting to use a blacklisted construct
-    raises `MathJSONException` (wrapping `PermissionError`) rather than
-    evaluating it or silently ignoring it. A name that isn't an actual
-    construct has no effect (not validated against the known-construct
-    list - a deliberate simplicity trade-off, not an oversight).
+    evaluate, for turning off functions an application doesn't want to
+    offer. A construct is disabled under all of its names: blacklisting
+    "Binomial" also disables "Choose". Using a disabled construct raises
+    `MathJSONException` (wrapping `PermissionError`), including inside
+    constructs that otherwise recover from errors. A name that isn't an
+    actual construct has no effect (not validated against the
+    known-construct list - a deliberate simplicity trade-off, not an
+    oversight).
 
-    This is a resource/access *policy* control, not a substitute for a
-    construct being safe to run at all - e.g. the combinatorial
-    enumeration functions (`PowerSet`, `Permutations`, `Combinations`,
-    `CartesianProduct`) have no built-in output-size limit, so a
-    deployment accepting untrusted expressions should blacklist them
-    (or any other construct it doesn't want exposed) rather than assume
-    every construct is safe by default for every threat model.
+    A blacklist is not a sandbox and doesn't make untrusted expressions
+    safe: most computations can be written in more than one way, and the
+    constructs that stay enabled can use as much time and memory as an
+    expression asks for. Run untrusted expressions in a separate process
+    with a timeout and a memory limit.
     """
-    blacklist = frozenset(blacklist) if blacklist else frozenset()
+    blacklist = _with_aliases(frozenset(blacklist)) if blacklist else frozenset()
+
+    def ensure_enabled(name, s):
+        if name in blacklist:
+            raise ConstructDisabledError(
+                PermissionError(f"'{name}' has been disabled in this solver instance."),
+                unmark(s),
+                mathjson_construct=str(name),
+            )
 
     def f(s, *args):
         # Only code is evaluated - see _code.py. Anything else is already
@@ -835,14 +873,10 @@ def create_mathjson_solver(
                 # Empty equation given - []
                 return None
             if type(s[0]) is not Lit and s[0] in constructs:
-                if s[0] in blacklist:
-                    raise MathJSONException(
-                        PermissionError(
-                            f"'{s[0]}' has been disabled in this solver instance."
-                        ),
-                        unmark(s),
-                        mathjson_construct=str(s[0]),
-                    )
+                if blacklist:
+                    if type(s[0]) is LegacyLn:
+                        ensure_enabled("Log", s)
+                    ensure_enabled(s[0], s)
                 try:
                     return constructs[s[0]](f, c, solver_parameters, s)
 
@@ -885,9 +919,12 @@ def create_mathjson_solver(
             # raise KeyError(f"Parameter '{s}' is not defined")
             return str.__str__(s)
 
+    # For helpers that run a construct without dispatching it through `f`.
+    f.ensure_enabled = ensure_enabled
+
     def solve(s, *args):
         if legacy_v1:
-            s = translate_v1_mathjson(s)
+            s = _translate_v1(s, LegacyLn("Ln"))
         return unmark(f(mark(s), *args))
 
     return solve

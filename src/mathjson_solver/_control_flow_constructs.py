@@ -6,6 +6,7 @@ detect CortexJS vs. Python calling convention, and moving it here would
 create a circular import back to __main__.
 """
 
+from ._exceptions import ConstructDisabledError
 from ._common import (
     comparison_safe_converter,
 )
@@ -19,6 +20,8 @@ def Constants(f, c, solver_parameters, s):
     for x in s[1:-1]:
         try:
             c[x[0]] = f(x[1], c)
+        except ConstructDisabledError:
+            raise
         except Exception:
             c[x[0]] = None
     return f(s[-1], c)

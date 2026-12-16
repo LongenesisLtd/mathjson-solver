@@ -527,10 +527,10 @@ Enumeration functions - each returns an array of arrays. **None of
 these have a built-in output-size limit**: a set of `n` elements has
 2ⁿ subsets, `n!` permutations, etc., so an innocuous-looking input
 (`["PowerSet", ["Range", 30]]`) can already mean materializing over a
-billion elements. If you're evaluating expressions from a source you
-don't fully trust, disable these via `create_solver`'s `blacklist`
-parameter (see the top-level README's "Restricting Available
-Functions") rather than assuming they're safe against arbitrary input.
+billion elements. If you don't want to offer them, turn them off with
+`create_solver`'s `blacklist` parameter. That alone doesn't make
+untrusted expressions safe - see "Restricting Available Functions" in
+the top-level README.
 
 ```python
 ["PowerSet", ["Array", 1, 2, 3]]

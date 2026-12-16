@@ -57,6 +57,12 @@ class Lit(str):
     __slots__ = ()
 
 
+class LegacyLn(Sym):
+    """The head "Ln" where the caller wrote "Log" and `legacy_v1` rewrote it."""
+
+    __slots__ = ()
+
+
 def mark(expr):
     """
     Convert an expression or an unwrapped parameter value into code. Anything
@@ -68,6 +74,8 @@ def mark(expr):
         return Lit(expr["str"])
     if isinstance(expr, list):
         return Expr(mark(x) for x in expr)
+    if type(expr) is LegacyLn:
+        return expr
     if isinstance(expr, str):
         return Sym(str.__str__(expr))
     return expr
@@ -79,7 +87,7 @@ def unmark(value):
         return unmark(value.value)
     if isinstance(value, list):
         return [unmark(x) for x in value]
-    if type(value) is Sym or type(value) is Lit:
+    if type(value) in (Sym, Lit, LegacyLn):
         return str.__str__(value)
     return value
 

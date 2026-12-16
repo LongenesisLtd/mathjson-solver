@@ -45,3 +45,11 @@ class MathJSONException(Exception):
         else:
             m = str(self.e)
         return f"Problem in {self.construct}. {self.expr}. {m}"
+
+
+class ConstructDisabledError(MathJSONException):
+    """
+    A blacklisted construct was used. Constructs that recover from a
+    `MathJSONException` (`Map`, `If`, `Constants`) must re-raise this one:
+    it is the caller's configuration speaking, not a failed calculation.
+    """

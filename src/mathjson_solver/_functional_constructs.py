@@ -5,7 +5,8 @@ template to positional arguments.
 """
 
 from ._construct_shared import _apply_fn
-from ._exceptions import MathJSONException
+from ._code import call
+from ._exceptions import ConstructDisabledError, MathJSONException
 
 
 def Fold(f, c, solver_parameters, s):
@@ -16,8 +17,8 @@ def Fold(f, c, solver_parameters, s):
     behaviour, arguments swapped.
     """
     if len(s) == 3:
-        return Reduce(f, c, solver_parameters, ["Reduce", s[2], s[1]])
-    return Reduce(f, c, solver_parameters, ["Reduce", s[2], s[1], s[3]])
+        return f(call("Reduce", s[2], s[1]), c)
+    return f(call("Reduce", s[2], s[1], s[3]), c)
 
 
 def Map(f, c, solver_parameters, s):
@@ -33,6 +34,8 @@ def Map(f, c, solver_parameters, s):
         for x in z[1:]:
             try:
                 retlist.append(_apply_fn(f, c, solver_parameters, s[2], [x] + s[3:]))
+            except ConstructDisabledError:
+                raise
             except MathJSONException:
                 retlist.append(x)
         return retlist

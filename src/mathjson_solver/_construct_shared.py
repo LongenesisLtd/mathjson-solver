@@ -44,6 +44,7 @@ def _apply_fn(f, c, solver_parameters, fn_expr, args):
     if isinstance(fn_expr, list) and fn_expr and type(fn_expr[0]) is Lit:
         raise ValueError("A string literal cannot be used as a function.")
     if isinstance(fn_expr, list) and fn_expr and fn_expr[0] == "Function":
+        f.ensure_enabled("Function", fn_expr)
         body = fn_expr[1]
         params = fn_expr[2:]
         local_c = dict(c)

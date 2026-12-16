@@ -126,7 +126,7 @@ A result computed from untrusted values is untrusted too: wrap it in `data()` if
 
 ## Restricting Available Functions
 
-Pass `blacklist` to disable specific constructs for a solver instance — useful when evaluating expressions from a source you don't fully trust, or when your deployment simply doesn't want certain functions exposed:
+Pass `blacklist` to turn off constructs you don't want to offer in your application, for example functions your product doesn't support:
 
 ```python
 solver = create_solver(parameters, blacklist=["PowerSet", "Permutations", "Combinations", "CartesianProduct"])
@@ -136,7 +136,7 @@ solver(["PowerSet", ["Array", 1, 2, 3]])
 solver(["Add", 1, 2])  # unaffected constructs still work: 3.0
 ```
 
-**This is an access-policy control, not a resource limiter.** Blacklisting a construct stops it from running at all; it doesn't make an *enabled* construct safe against pathological input. In particular, the enumeration functions (`PowerSet`, `Permutations`, `Combinations`, `CartesianProduct`) have no built-in output-size limit — `["PowerSet", ["Range", 30]]` will try to materialize over a billion subsets if you let it run. If you're evaluating expressions from an untrusted source, blacklist any construct whose worst-case cost you haven't reasoned about, rather than assuming everything implemented is safe by default for every threat model.
+**`blacklist` is not a sandbox.** It doesn't make untrusted expressions safe. Most computations can be written in more than one way, so disabling a construct doesn't prevent its effect (without `Power`, an expression can still nest `Square`), and the constructs that remain enabled can use as much time and memory as the expression asks for. If you evaluate expressions from a source you don't trust, run them in a separate process with a timeout and a memory limit.
 
 A blacklisted name that isn't an actual construct (a typo, for instance) is silently ignored rather than rejected — `blacklist` isn't validated against the list of implemented constructs.
 
