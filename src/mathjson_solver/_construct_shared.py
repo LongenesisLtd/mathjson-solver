@@ -4,6 +4,8 @@ than one topic module (unlike the pure helpers in _common.py etc., these
 need to recursively evaluate MathJSON sub-expressions via `f`).
 """
 
+from ._code import call
+
 
 def _arr_vals(f, c, solver_parameters, s):
     lst = f(s[1], c)
@@ -54,7 +56,7 @@ def _apply_fn(f, c, solver_parameters, fn_expr, args):
         return f(body, local_c)
     elif isinstance(fn_expr, list) and fn_expr:
         function_name = fn_expr[0]
-        return f([function_name] + list(args), c)
+        return f(call(function_name, *args), c)
     else:
         raise ValueError(
             "Wrong function parameter: expected a call template "

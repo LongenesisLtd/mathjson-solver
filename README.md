@@ -4,9 +4,9 @@
 [![PyPI Downloads](https://static.pepy.tech/badge/mathjson-solver/month)](https://pepy.tech/projects/mathjson-solver)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 
-A reliable Python library for numerically evaluating mathematical expressions in MathJSON format. Perfect for applications that need to safely execute user-provided formulas, calculate dynamic equations, or process mathematical data.
+A reliable Python library for numerically evaluating mathematical expressions in MathJSON format. Perfect for applications that need to evaluate user-provided formulas, calculate dynamic equations, or process mathematical data.
 
-**What is MathJSON?** MathJSON represents mathematical expressions as JSON arrays, like `["Add", 1, 2, 3]` for 1+2+3. This format is safe, structured, and easy to generate programmatically.
+**What is MathJSON?** MathJSON represents mathematical expressions as JSON arrays, like `["Add", 1, 2, 3]` for 1+2+3. This format is structured and easy to generate programmatically.
 
 Coming from 1.x? Version 2 changed `Log`'s meaning — see [Migrating from 1.x](#migrating-from-1x).
 
@@ -15,6 +15,7 @@ Coming from 1.x? Version 2 changed `Log`'s meaning — see [Migrating from 1.x](
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [Supported Operations](#supported-operations)
+- [Untrusted parameter values](#untrusted-parameter-values)
 - [Restricting Available Functions](#restricting-available-functions)
 - [Error Handling](#error-handling)
 - [Migrating from 1.x](#migrating-from-1x)
@@ -25,7 +26,7 @@ Coming from 1.x? Version 2 changed `Log`'s meaning — see [Migrating from 1.x](
 
 ## Use Cases
 
-**The core pattern:** if your Python backend accepts user-provided datapoints *and* user-provided math to apply to them, mathjson-solver is the engine for that — it evaluates the formula without needing to trust either the formula's author or the data's source. A survey platform is a natural fit: a survey and its "calculated answers" both come from the same untrusted party (the survey builder), the calculation runs against whatever the respondent enters, and the result has to be safe to compute no matter what either of them contains. The same shape covers pricing rules, scoring algorithms, and scientific or medical calculators wherever the formula itself isn't fixed at development time — our showcase example is a breast-cancer risk calculator implementing the [Gail model](https://github.com/LongenesisLtd/mathjson-solver/blob/main/tests/test_gail_model.py), numerical integration included, entirely in MathJSON.
+**The core pattern:** if your Python backend accepts user-provided datapoints *and* user-provided math to apply to them, mathjson-solver is the engine for that. How safe that is depends on how you configure it: you decide which parameter values are data and which constructs are available (see [Untrusted parameter values](#untrusted-parameter-values) and [Restricting Available Functions](#restricting-available-functions)). A survey platform is a natural fit: a survey and its "calculated answers" both come from the same untrusted party (the survey builder), and the calculation runs against whatever the respondent enters. The same shape covers pricing rules, scoring algorithms, and scientific or medical calculators wherever the formula itself isn't fixed at development time — our showcase example is a breast-cancer risk calculator implementing the [Gail model](https://github.com/LongenesisLtd/mathjson-solver/blob/main/tests/test_gail_model.py), numerical integration included, entirely in MathJSON.
 
 * **Dynamic Formulas:** Let users create custom calculations in web applications
 * **Scientific Computing:** Evaluate mathematical models with variable parameters
@@ -101,6 +102,27 @@ solver(["Reduce", ["Array", 1, 2, 3, 4], ["Add"]])                          # 10
 Three optional extras unlock specific functions — see [Installation](#installation) above: `regex` (RE2-backed pattern matching), `integration` (`TrapezoidalIntegrate`), `special-functions` (Bessel/Airy/Zeta/regularized gamma and beta, plus `CDF`/`Quantile` on the two discrete probability distributions).
 
 [View the complete function reference with examples →](https://github.com/LongenesisLtd/mathjson-solver/blob/main/docs/README.md)
+
+## Untrusted parameter values
+
+The solver is as safe as you configure it to be. By default a parameter value is evaluated as MathJSON, so it can reference other parameters and call constructs. That is useful for values you write yourself, and dangerous for values somebody else controls. Wrap those in `data()`:
+
+```python
+from mathjson_solver import create_solver, data
+
+solver = create_solver({
+    "weight": 80,
+    "height": 2,
+    "bmi": ["Divide", "weight", ["Square", "height"]],  # evaluated
+    "comment": data(user_input),                        # returned as given
+})
+```
+
+If `user_input` is `"weight"` or `["Power", 3, 100000000]`, then `solver("comment")` returns that text or that list. Without `data()` it would return `80`, or try to compute the power.
+
+A result computed from untrusted values is untrusted too: wrap it in `data()` if you pass it back in as a parameter.
+
+`data()` does not limit what the *expression* can do or how long it runs. For that, see below and run untrusted expressions with your own time and memory limits.
 
 ## Restricting Available Functions
 

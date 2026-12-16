@@ -6,6 +6,8 @@ constructs do.
 
 import numbers
 
+from ._code import unmark
+
 # --- Core: structural introspection ---
 #
 # Unlike almost everything else on CortexJS's Core reference
@@ -19,16 +21,16 @@ import numbers
 
 def Head(f, c, solver_parameters, s):
     expr = s[1]
-    return expr[0] if isinstance(expr, list) and expr else None
+    return unmark(expr[0]) if isinstance(expr, list) and expr else None
 
 
 def Tail(f, c, solver_parameters, s):
     expr = s[1]
-    return ["Array"] + expr[1:] if isinstance(expr, list) else ["Array"]
+    return ["Array"] + unmark(expr[1:]) if isinstance(expr, list) else ["Array"]
 
 
 def Hold(f, c, solver_parameters, s):
-    return s[1]
+    return unmark(s[1])
 
 
 def Type(f, c, solver_parameters, s):
@@ -43,6 +45,8 @@ def Type(f, c, solver_parameters, s):
         return "array"
     if value is None:
         return "nothing"
+    if isinstance(value, list):
+        return "list"
     return type(value).__name__
 
 
