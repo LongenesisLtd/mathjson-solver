@@ -2,6 +2,7 @@
 Comparison, equality, definedness, and boolean-logic constructs.
 """
 
+from ._code import Lit
 from ._common import (
     comparison_safe_converter_for_pairs,
 )
@@ -29,6 +30,8 @@ def Not(f, c, solver_parameters, s):
 
 
 def IsDefined(f, c, solver_parameters, s):
+    if type(s[1]) is Lit:  # text, not a name
+        return False
     return s[1] in solver_parameters or s[1] in c
 
 

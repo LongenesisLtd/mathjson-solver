@@ -1364,6 +1364,18 @@ They are reserved literals: a solver parameter or local variable named `"True"`/
 
 A parameter value of `"True"`/`"False"` is evaluated to a boolean like any other unwrapped value. Wrapped in `data(...)` it stays text - see "Untrusted parameter values" in the top-level README.
 
+#### String literals
+A bare string is a name if a parameter or local variable is called that, and text otherwise. To write text that is never looked up, use MathJSON's string literal, `{"str": "text"}`:
+
+```python
+# With parameters = {"status": "gold"}
+["String", "status"]                # "gold"
+["String", {"str": "status"}]       # "status"
+{"str": "True"}                     # "True", the text - not a boolean
+```
+
+A string literal cannot be used as the name of a construct or function. The `"'text'"` shorthand is not supported.
+
 #### Any
 Returns `True` if any element in the array is truthy, `False` if all elements are falsy.
 

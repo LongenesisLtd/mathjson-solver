@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   ```
 
   Parameters that are not wrapped are evaluated as before. `data` can also wrap a single element of an unwrapped array.
+- **String literals**, in [MathJSON's own syntax](https://cortexjs.io/math-json/#strings): `{"str": "text"}` evaluates to `text`. A bare string is looked up as a name first, so this is how an expression says it means the text: `{"str": "status"}` is `"status"` even if there is a parameter called `status`, and `{"str": "True"}` is not a boolean. A dict with `str` as its only key used to evaluate to itself.
 
 ### Changed
 
