@@ -1362,6 +1362,8 @@ CortexJS represents booleans as the bare symbols `"True"`/`"False"`, distinct fr
 
 They are reserved literals: a solver parameter or local variable named `"True"`/`"False"` cannot shadow them.
 
+A parameter value of `"True"`/`"False"` is evaluated to a boolean like any other unwrapped value. Wrapped in `data(...)` it stays text - see "Untrusted parameter values" in the top-level README.
+
 #### Any
 Returns `True` if any element in the array is truthy, `False` if all elements are falsy.
 

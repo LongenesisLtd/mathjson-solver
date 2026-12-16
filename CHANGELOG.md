@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.5.0] - Unreleased
+
+### Added
+
+- **`data(value)`** marks a parameter value as data. The solver evaluates parameter values as MathJSON, so whoever controls an unwrapped value (for example a survey respondent) can read another parameter by submitting its name as text, or have a construct run by submitting a list such as `["Power", 3, 100000000]`. A wrapped value is returned as given and is never looked up or called, and neither is anything computed from it:
+
+  ```python
+  from mathjson_solver import create_solver, data
+
+  solver = create_solver({"comment": data("salary"), "salary": 1000})
+  solver("comment")  # "salary"; without data() this is 1000
+  ```
+
+  Parameters that are not wrapped are evaluated as before. `data` can also wrap a single element of an unwrapped array.
+
+### Changed
+
+- **A computed value is no longer evaluated a second time.** A parameter is evaluated when it is referenced, but the result of that, of a construct, or of a `Constants` definition is a value: text in it is not looked up as a name and a list in it is not called. For example, `["Constants", ["a", ["String", "sal", "ary"]], "a"]` used to return the value of the parameter `salary` and now returns `"salary"`, and mapping over `["StringSplit", "row", ","]` no longer replaces the parts of `row` that happen to be parameter names. The same applies to what `Hold` and `Tail` return.
+
 ## [2.4.0] - 2026-12-02
 
 ### Added

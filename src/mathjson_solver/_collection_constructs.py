@@ -4,6 +4,7 @@ transformation, grouping, and set algebra (over Array - no dedicated Set
 type).
 """
 
+from ._code import call
 from ._common import (
     has_matching_sublist,
 )
@@ -788,7 +789,7 @@ def HasMatchingSublist(f, c, solver_parameters, s):
 
     for i, x in enumerate(the_list):
         the_function_name = s[5][0]
-        ss = [the_function_name, x] + s[6:]
+        ss = call(the_function_name, x, *s[6:])
         conditions.append(f(ss, c))
         pass
 

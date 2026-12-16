@@ -80,7 +80,7 @@ def Variable(f, c, solver_parameters, s):
     """
     variable_name = s[1]
     if variable_name in c:
-        return f(c[variable_name], c)
+        return c[variable_name]
     else:
         raise KeyError(f"Variable '{variable_name}' is not defined")
 

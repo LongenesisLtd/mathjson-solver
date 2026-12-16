@@ -1,9 +1,10 @@
-import numbers
 import sys
 from typing import Any as _Any
 from collections.abc import Callable, Iterable
 from functools import reduce
 import math
+
+from ._code import Sym, Expr, mark, unmark
 
 from ._common import comparison_safe_converter
 from ._exceptions import MathJSONExpression, MathJSONException
@@ -773,11 +774,18 @@ constructs = {
 
 
 def create_mathjson_solver(
-    solver_parameters: dict[str, MathJSONExpression],
+    solver_parameters: dict[str, _Any],
     legacy_v1: bool = False,
     blacklist: Iterable[str] | None = None,
 ) -> Callable[[MathJSONExpression], _Any]:
     """
+    Returns a function that evaluates a MathJSON expression.
+
+    A value in `solver_parameters` is evaluated as MathJSON when it is
+    referenced, unless it is wrapped in `mathjson_solver.data`, in which case
+    it is returned as given. The result of evaluating either is a value and
+    is not evaluated again.
+
     `blacklist`, if given, is an iterable of construct names (e.g.
     `["PowerSet", "Permutations"]`) that this solver instance refuses to
     evaluate - deployments can disable individual constructs they don't
@@ -799,15 +807,14 @@ def create_mathjson_solver(
     blacklist = frozenset(blacklist) if blacklist else frozenset()
 
     def f(s, *args):
-        # Leaf values never touch `c` at all - check them before doing
-        # anything with it, since leaves vastly outnumber interior nodes
-        # in any real expression tree.
-        if isinstance(s, numbers.Number):
+        # Only code is evaluated - see _code.py. Anything else is already
+        # a value.
+        if not isinstance(s, (Sym, Expr)):
             return s
         # CortexJS represents the boolean literals as the bare symbols
         # "True" and "False" (as opposed to native JSON `true`/`false`,
-        # which already arrive here as Python bool - itself a `numbers.Number`
-        # subtype, so it's handled by the check above). Resolve them to
+        # which already arrive here as Python bool, and so are returned by
+        # the check above). Resolve them to
         # actual booleans unconditionally, the same way numeric literals
         # are resolved above, so they can't be shadowed by a same-named
         # solver parameter or local variable.
@@ -833,8 +840,8 @@ def create_mathjson_solver(
                         PermissionError(
                             f"'{s[0]}' has been disabled in this solver instance."
                         ),
-                        s,
-                        mathjson_construct=s[0],
+                        unmark(s),
+                        mathjson_construct=str(s[0]),
                     )
                 try:
                     return constructs[s[0]](f, c, solver_parameters, s)
@@ -843,40 +850,47 @@ def create_mathjson_solver(
                 #     return s[0]
                 # except Exception as e:
                 except TypeError as e:
-                    raise MathJSONException(e, s, mathjson_construct=s[0]) from e
+                    raise MathJSONException(
+                        e, unmark(s), mathjson_construct=str(s[0])
+                    ) from e
                 except ValueError as e:
-                    raise MathJSONException(e, s, mathjson_construct=s[0]) from e
+                    raise MathJSONException(
+                        e, unmark(s), mathjson_construct=str(s[0])
+                    ) from e
                 except IndexError as e:
-                    raise MathJSONException(e, s, mathjson_construct=s[0]) from e
+                    raise MathJSONException(
+                        e, unmark(s), mathjson_construct=str(s[0])
+                    ) from e
                 except ZeroDivisionError as e:
-                    raise MathJSONException(e, s, mathjson_construct=s[0]) from e
+                    raise MathJSONException(
+                        e, unmark(s), mathjson_construct=str(s[0])
+                    ) from e
             else:
                 # raise MathJSONException(
                 #     NotImplementedError(f"'{s[0]}' is not supported"), s
                 # )
-                return s
+                return unmark(s)
         elif s in c:
             # Local scope (Constants, Reduce accumulator/current/index,
             # Function parameters, ...) shadows top-level solver parameters
             # of the same name, matching normal lexical scoping.
-            return f(c[s], c)
+            return c[s]
         elif s in solver_parameters:
+            value = solver_parameters[s]
             try:
-                return f(solver_parameters[s], c)
+                return f(mark(value), c)
             except RecursionError:
-                return solver_parameters[s]
+                return unmark(value)
         else:
             # raise KeyError(f"Parameter '{s}' is not defined")
-            return s
+            return str.__str__(s)
 
-    if legacy_v1:
+    def solve(s, *args):
+        if legacy_v1:
+            s = translate_v1_mathjson(s)
+        return unmark(f(mark(s), *args))
 
-        def legacy_v1_f(s, *args):
-            return f(translate_v1_mathjson(s), *args)
-
-        return legacy_v1_f
-
-    return f
+    return solve
 
 
 def extract_variables(
