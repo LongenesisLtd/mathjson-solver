@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterable
 from functools import reduce
 import math
 
-from ._code import Sym, Expr, mark, unmark
+from ._code import Sym, Expr, Lit, mark, unmark
 
 from ._common import comparison_safe_converter
 from ._exceptions import MathJSONExpression, MathJSONException
@@ -810,7 +810,7 @@ def create_mathjson_solver(
         # Only code is evaluated - see _code.py. Anything else is already
         # a value.
         if not isinstance(s, (Sym, Expr)):
-            return s
+            return str.__str__(s) if type(s) is Lit else s
         # CortexJS represents the boolean literals as the bare symbols
         # "True" and "False" (as opposed to native JSON `true`/`false`,
         # which already arrive here as Python bool, and so are returned by
@@ -834,7 +834,7 @@ def create_mathjson_solver(
             if not s:
                 # Empty equation given - []
                 return None
-            if s[0] in constructs:
+            if type(s[0]) is not Lit and s[0] in constructs:
                 if s[0] in blacklist:
                     raise MathJSONException(
                         PermissionError(

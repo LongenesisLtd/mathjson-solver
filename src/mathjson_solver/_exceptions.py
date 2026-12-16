@@ -9,9 +9,10 @@ from typing import Union, Any, TypeAlias
 
 # A MathJSON expression, in this solver's list-based (not dictionary-
 # based) representation: a literal (string, number, bool, or None), or
-# a compound expression - a list whose first element is a construct
-# name and whose remaining elements are themselves MathJSONExpression
-# values (e.g. ["Add", 1, ["Multiply", 2, "x"]]). Used only for the
+# a string literal ({"str": "text"}), or a compound expression - a list
+# whose first element is a construct name and whose remaining elements
+# are themselves MathJSONExpression values (e.g.
+# ["Add", 1, ["Multiply", 2, "x"]]). Used only for the
 # small public API surface (`create_solver`, `extract_variables`,
 # `translate_v1_mathjson`) - the ~300 per-construct functions all
 # take/return arbitrary runtime values (a construct can produce a
@@ -19,7 +20,7 @@ from typing import Union, Any, TypeAlias
 # and stay untyped rather than annotate each one with `Any` for no
 # real type-safety benefit.
 MathJSONExpression: TypeAlias = Union[
-    str, int, float, bool, None, list["MathJSONExpression"]
+    str, int, float, bool, None, dict[str, str], list["MathJSONExpression"]
 ]
 
 

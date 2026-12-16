@@ -48,6 +48,15 @@ class Expr(list):
     __slots__ = ()
 
 
+class Lit(str):
+    """
+    A MathJSON string literal, {"str": "text"}, in code: it evaluates to the
+    text. Unlike a `Sym` it is never a name or the head of a construct call.
+    """
+
+    __slots__ = ()
+
+
 def mark(expr):
     """
     Convert an expression or an unwrapped parameter value into code. Anything
@@ -55,6 +64,8 @@ def mark(expr):
     """
     if isinstance(expr, data):
         return unmark(expr.value)
+    if isinstance(expr, dict) and len(expr) == 1 and type(expr.get("str")) is str:
+        return Lit(expr["str"])
     if isinstance(expr, list):
         return Expr(mark(x) for x in expr)
     if isinstance(expr, str):
@@ -68,7 +79,7 @@ def unmark(value):
         return unmark(value.value)
     if isinstance(value, list):
         return [unmark(x) for x in value]
-    if type(value) is Sym:
+    if type(value) is Sym or type(value) is Lit:
         return str.__str__(value)
     return value
 

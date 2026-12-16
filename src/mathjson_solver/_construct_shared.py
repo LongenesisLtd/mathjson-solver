@@ -4,7 +4,7 @@ than one topic module (unlike the pure helpers in _common.py etc., these
 need to recursively evaluate MathJSON sub-expressions via `f`).
 """
 
-from ._code import call
+from ._code import Lit, call
 
 
 def _arr_vals(f, c, solver_parameters, s):
@@ -41,6 +41,8 @@ def _apply_fn(f, c, solver_parameters, fn_expr, args):
       `[function_name, ...]`, applied as
       `f([function_name] + args, c)`.
     """
+    if isinstance(fn_expr, list) and fn_expr and type(fn_expr[0]) is Lit:
+        raise ValueError("A string literal cannot be used as a function.")
     if isinstance(fn_expr, list) and fn_expr and fn_expr[0] == "Function":
         body = fn_expr[1]
         params = fn_expr[2:]
