@@ -1,4 +1,5 @@
 import sys
+import warnings
 from typing import Any as _Any
 from collections.abc import Callable, Iterable
 from functools import reduce
@@ -786,24 +787,20 @@ def create_mathjson_solver(
     it is returned as given. The result of evaluating either is a value and
     is not evaluated again.
 
-    `blacklist`, if given, is an iterable of construct names (e.g.
-    `["PowerSet", "Permutations"]`) that this solver instance refuses to
-    evaluate - deployments can disable individual constructs they don't
-    want available for their expression sources, independent of what
-    the library implements. Attempting to use a blacklisted construct
-    raises `MathJSONException` (wrapping `PermissionError`) rather than
-    evaluating it or silently ignoring it. A name that isn't an actual
-    construct has no effect (not validated against the known-construct
-    list - a deliberate simplicity trade-off, not an oversight).
-
-    This is a resource/access *policy* control, not a substitute for a
-    construct being safe to run at all - e.g. the combinatorial
-    enumeration functions (`PowerSet`, `Permutations`, `Combinations`,
-    `CartesianProduct`) have no built-in output-size limit, so a
-    deployment accepting untrusted expressions should blacklist them
-    (or any other construct it doesn't want exposed) rather than assume
-    every construct is safe by default for every threat model.
+    `blacklist` is deprecated and will be removed in 3.0.0. It is an
+    iterable of construct names that this solver instance refuses to
+    evaluate, checked against the name as written only. It is not a
+    sandbox and doesn't make untrusted expressions safe. Applications
+    that want to restrict which constructs are used should check
+    expressions before passing them to the solver (see the README).
     """
+    if blacklist is not None:
+        warnings.warn(
+            "'blacklist' is deprecated and will be removed in mathjson-solver 3.0.0. "
+            "Check expressions before passing them to the solver instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
     blacklist = frozenset(blacklist) if blacklist else frozenset()
 
     def f(s, *args):

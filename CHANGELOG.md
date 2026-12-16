@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Parameters that are not wrapped are evaluated as before. `data` can also wrap a single element of an unwrapped array.
 - **String literals**, in [MathJSON's own syntax](https://cortexjs.io/math-json/#strings): `{"str": "text"}` evaluates to `text`. A bare string is looked up as a name first, so this is how an expression says it means the text: `{"str": "status"}` is `"status"` even if there is a parameter called `status`, and `{"str": "True"}` is not a boolean. A dict with `str` as its only key used to evaluate to itself.
 
+### Deprecated
+
+- **The `blacklist` argument of `create_solver`**, to be removed in 3.0.0. Passing it emits a `DeprecationWarning` and otherwise works as before. It suggests a protection against untrusted expressions that it can't provide: the check is on construct names, and most computations can be written in more than one way. An application that wants to restrict which constructs are used can check the expression before passing it to the solver - see "Restricting Available Functions" in the README.
+
 ### Changed
 
 - **A computed value is no longer evaluated a second time.** A parameter is evaluated when it is referenced, but the result of that, of a construct, or of a `Constants` definition is a value: text in it is not looked up as a name and a list in it is not called. For example, `["Constants", ["a", ["String", "sal", "ary"]], "a"]` used to return the value of the parameter `salary` and now returns `"salary"`, and mapping over `["StringSplit", "row", ","]` no longer replaces the parts of `row` that happen to be parameter names. The same applies to what `Hold` and `Tail` return.
