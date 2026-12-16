@@ -527,10 +527,8 @@ Enumeration functions - each returns an array of arrays. **None of
 these have a built-in output-size limit**: a set of `n` elements has
 2ⁿ subsets, `n!` permutations, etc., so an innocuous-looking input
 (`["PowerSet", ["Range", 30]]`) can already mean materializing over a
-billion elements. If you're evaluating expressions from a source you
-don't fully trust, disable these via `create_solver`'s `blacklist`
-parameter (see the top-level README's "Restricting Available
-Functions") rather than assuming they're safe against arbitrary input.
+billion elements. If you evaluate expressions from a source you don't
+trust, see "Restricting Available Functions" in the top-level README.
 
 ```python
 ["PowerSet", ["Array", 1, 2, 3]]
@@ -2232,7 +2230,7 @@ Evaluating a `["Function", ...]` expression outside of such a context (i.e. not 
 
 ### Combinatorics
 - [Choose, Fibonacci, Multinomial, Subfactorial, BellNumber](#combinatorics) - Counting functions with no explosion risk
-- [PowerSet, Permutations, Combinations, CartesianProduct](#powerset-permutations-combinations-cartesianproduct) - Enumeration functions (no output-size limit - see `blacklist` in the top-level README)
+- [PowerSet, Permutations, Combinations, CartesianProduct](#powerset-permutations-combinations-cartesianproduct) - Enumeration functions (no output-size limit - see "Restricting Available Functions" in the top-level README)
 
 ### Core
 - [Head, Tail](#head-and-tail) - Operator name / argument list of a compound expression

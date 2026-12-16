@@ -6,6 +6,8 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "../src/"))
 
 from mathjson_solver import create_solver
 
+pytestmark = pytest.mark.filterwarnings("ignore:'blacklist' is deprecated:DeprecationWarning")
+
 
 def test_no_blacklist_by_default():
     solver = create_solver({})

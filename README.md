@@ -126,19 +126,31 @@ A result computed from untrusted values is untrusted too: wrap it in `data()` if
 
 ## Restricting Available Functions
 
-Pass `blacklist` to disable specific constructs for a solver instance — useful when evaluating expressions from a source you don't fully trust, or when your deployment simply doesn't want certain functions exposed:
+An expression is plain JSON, so you can check which functions it uses before you pass it to the solver, with whatever policy suits your application:
 
 ```python
-solver = create_solver(parameters, blacklist=["PowerSet", "Permutations", "Combinations", "CartesianProduct"])
-solver(["PowerSet", ["Array", 1, 2, 3]])
-# Raises: MathJSONException: Problem in PowerSet. [...]. 'PowerSet' has been disabled in this solver instance.
+def names_used(expression):
+    if isinstance(expression, list) and expression:
+        if isinstance(expression[0], str):
+            yield expression[0]
+        for item in expression:
+            yield from names_used(item)
 
-solver(["Add", 1, 2])  # unaffected constructs still work: 3.0
+
+DISABLED = {"PowerSet", "Permutations", "Combinations", "CartesianProduct"}
+
+found = DISABLED & set(names_used(expression))
+if found:
+    raise ValueError(f"Functions not available: {', '.join(sorted(found))}")
+
+result = solver(expression)
 ```
 
-**This is an access-policy control, not a resource limiter.** Blacklisting a construct stops it from running at all; it doesn't make an *enabled* construct safe against pathological input. In particular, the enumeration functions (`PowerSet`, `Permutations`, `Combinations`, `CartesianProduct`) have no built-in output-size limit — `["PowerSet", ["Range", 30]]` will try to materialize over a billion subsets if you let it run. If you're evaluating expressions from an untrusted source, blacklist any construct whose worst-case cost you haven't reasoned about, rather than assuming everything implemented is safe by default for every threat model.
+Parameter values that are not wrapped in `data()` are evaluated too, so run the same check on any of those you didn't write yourself.
 
-A blacklisted name that isn't an actual construct (a typo, for instance) is silently ignored rather than rejected — `blacklist` isn't validated against the list of implemented constructs.
+**This is not a sandbox.** It doesn't make untrusted expressions safe. Most computations can be written in more than one way (without `Power`, an expression can still nest `Square`), and the functions that remain can use as much time and memory as the expression asks for. If you evaluate expressions from a source you don't trust, run them in a separate process with a timeout and a memory limit.
+
+The `blacklist` argument of `create_solver` is deprecated and will be removed in 3.0.0. Use a check like the one above instead.
 
 ## Error Handling
 
