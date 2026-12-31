@@ -891,421 +891,81 @@ def create_mathjson_solver(
 
 
 def extract_variables(
-    s: MathJSONExpression, li: set[str], ignore_list: set[str]
+    s: MathJSONExpression,
+    li: set[str] | None = None,
+    ignore_list: set[str] | None = None,
 ) -> set[str]:
-    constructs = [
-        "Add",
-        "Sum",
-        "Subtract",
-        "Constants",
-        "Switch",
-        "If",
-        "Multiply",
-        "Divide",
-        "Negate",
-        "Power",
-        "Root",
-        "Sqrt",
-        "Square",
-        "Exp",
-        "Log",
-        "Log2",
-        "Log10",
-        "Ln",
-        "Equal",
-        "IsTrue",
-        "IsFalse",
-        "Greater",
-        "GreaterEqual",
-        "Less",
-        "LessEqual",
-        "NotEqual",
-        "And",
-        "Or",
-        "Abs",
-        "Round",
-        "Max",
-        "Min",
-        "Average",
-        "Median",
-        "Length",
-        "Any",
-        "All",
-        "Array",
-        "In",
-        "Not_in",
-        "Contains_any_of",
-        "Contains_all_of",
-        "Contains_none_of",
-        "NotIn",
-        "ContainsAnyOf",
-        "ContainsAllOf",
-        "ContainsNoneOf",
-        "Element",
-        "NotElement",
-        "Int",
-        "Float",
-        "Floor",
-        "Ceil",
-        "Str",
-        "String",
-        "StringJoin",
-        "ToUpperCase",
-        "ToLowerCase",
-        "CaseFold",
-        "Trim",
-        "TrimStart",
-        "TrimEnd",
-        "StringSplit",
-        "StringReplace",
-        "StringCompare",
-        "StringRepeat",
-        "PadStart",
-        "PadEnd",
-        "Characters",
-        "GraphemeClusters",
-        "Utf8",
-        "Utf16",
-        "UnicodeScalars",
-        "StringFrom",
-        "IntegerString",
-        "DigitsFrom",
-        "NumberFrom",
-        "RegExp",
-        "IsMatch",
-        "StringMatch",
-        "StringMatchAll",
-        "Not",
-        "IsDefined",
-        "IsUndefined",
-        "StrictEqual",
-        "IdenticallyEqual",
-        "Congruent",
-        "NotEqual",
-        "StrictSwitch",
-        "Map",
-        "StrictMap",
-        "Filter",
-        "HasMatchingSublist",
-        "Strptime",
-        "Strftime",
-        "Today",
-        "Now",
-        "TimeDeltaWeeks",
-        "TimeDeltaHours",
-        "TimeDeltaMinutes",
-        "TimeDeltaDays",
-        "DateDiffSeconds",
-        "DateDiffMinutes",
-        "DateDiffHours",
-        "DateDiffDays",
-        "DateDiffYears",
-        "Function",
-        "Variable",
-        "MultiplyByScalar",
-        "MultiplyByArray",
-        "AddScalar",
-        "SubtractScalar",
-        "AddArray",
-        "SubtractArray",
-        "GenerateRange",
-        "AtIndex",
-        "Slice",
-        "CumulativeProduct",
-        "CumulativeSum",
-        "Interp",
-        "FindIntervalIndex",
-        "TrapezoidalIntegrate",
-        "TrapezoidalIntegrate",
-        "Reduce",
-        "Product",
-        "Appended",
-        "Sin",
-        "Cos",
-        "Tan",
-        "Arcsin",
-        "Arccos",
-        "Arctan",
-        "Arctan2",
-        "Pi",
-        "Which",
-        "Lb",
-        "Lg",
-        "LogOnePlus",
-        "Mean",
-        "Count",
-        "List",
-        "Cot",
-        "Sec",
-        "Csc",
-        "Arccot",
-        "Arcsec",
-        "Arccsc",
-        "Sinh",
-        "Cosh",
-        "Tanh",
-        "Coth",
-        "Sech",
-        "Csch",
-        "Arsinh",
-        "Arcosh",
-        "Artanh",
-        "Arcoth",
-        "Arsech",
-        "Arcsch",
-        "Hypot",
-        "Sinc",
-        "Degrees",
-        "ExponentialE",
-        "GoldenRatio",
-        "MachineEpsilon",
-        "CatalanConstant",
-        "EulerGamma",
-        "Rational",
-        "Numerator",
-        "Denominator",
-        "Chop",
-        "Mod",
-        "Clamp",
-        "GCD",
-        "LCM",
-        "Factorial",
-        "Binomial",
-        "IsPrime",
-        "Erf",
-        "Erfc",
-        "PowerMod",
-        "ModularInverse",
-        "IntegerSqrt",
-        "FactorInteger",
-        "PrimeFactors",
-        "PrimeNu",
-        "PrimeOmega",
-        "Radical",
-        "IsSquareFree",
-        "Divisors",
-        "Sigma0",
-        "Sigma1",
-        "SigmaMinus1",
-        "DivisorSigma",
-        "Divides",
-        "Totient",
-        "IsPerfectPower",
-        "NthPrime",
-        "NextPrime",
-        "PrimePi",
-        "ExtendedGCD",
-        "ChineseRemainder",
-        "CarmichaelLambda",
-        "JacobiSymbol",
-        "LegendreSymbol",
-        "MultiplicativeOrder",
-        "PrimitiveRoot",
-        "LucasL",
-        "CatalanNumber",
-        "BernoulliB",
-        "ContinuedFraction",
-        "FromContinuedFraction",
-        "IntegerDigits",
-        "DigitCount",
-        "DigitSum",
-        "FromDigits",
-        "IsSquare",
-        "IsTriangular",
-        "IsPentagonal",
-        "IsOctahedral",
-        "IsCenteredSquare",
-        "IsPerfect",
-        "IsAbundant",
-        "IsHappy",
-        "Gamma",
-        "GammaLn",
-        "Beta",
-        "Factorial2",
-        "ErfInv",
-        "LambertW",
-        "AGM",
-        "EllipticK",
-        "EllipticE",
-        "Hypergeometric1F1",
-        "Hypergeometric2F1",
-        "BesselJ",
-        "BesselY",
-        "BesselI",
-        "BesselK",
-        "AiryAi",
-        "AiryBi",
-        "AiryAiPrime",
-        "AiryBiPrime",
-        "Zeta",
-        "GammaRegularized",
-        "BetaRegularized",
-        "Choose",
-        "Fibonacci",
-        "Multinomial",
-        "Subfactorial",
-        "BellNumber",
-        "PowerSet",
-        "Permutations",
-        "Combinations",
-        "CartesianProduct",
-        "Head",
-        "Tail",
-        "Hold",
-        "Identity",
-        "Type",
-        "IsSame",
-        "Same",
-        "Xor",
-        "Nand",
-        "Nor",
-        "Implies",
-        "Equivalent",
-        "Variance",
-        "StandardDeviation",
-        "PopulationVariance",
-        "PopulationStandardDeviation",
-        "Mode",
-        "Quartiles",
-        "InterquartileRange",
-        "Covariance",
-        "Correlation",
-        "Skewness",
-        "Kurtosis",
-        "LinearRegression",
-        "PolynomialFit",
-        "NormalDistribution",
-        "BinomialDistribution",
-        "PoissonDistribution",
-        "UniformDistribution",
-        "ExponentialDistribution",
-        "PDF",
-        "CDF",
-        "Quantile",
-        "First",
-        "Second",
-        "Third",
-        "Last",
-        "Rest",
-        "Most",
-        "Reverse",
-        "Sort",
-        "IsEmpty",
-        "Range",
-        "Join",
-        "Unique",
-        "Zip",
-        "At",
-        "Take",
-        "Drop",
-        "TakeWhile",
-        "DropWhile",
-        "Contains",
-        "IndexOf",
-        "IndexWhere",
-        "Find",
-        "CountIf",
-        "Position",
-        "RotateLeft",
-        "RotateRight",
-        "MaxBy",
-        "MinBy",
-        "ArgMax",
-        "ArgMin",
-        "Ordering",
-        "FlatMap",
-        "Scan",
-        "Differences",
-        "Fold",
-        "Dedup",
-        "Append",
-        "Insert",
-        "DeleteAt",
-        "ReplaceAt",
-        "Partition",
-        "Chunk",
-        "GroupBy",
-        "ChunkBy",
-        "Tally",
-        "Union",
-        "Intersection",
-        "SetMinus",
-        "SymmetricDifference",
-        "Subset",
-        "SubsetEqual",
-        "Superset",
-        "SupersetEqual",
-        "NotSubset",
-        "NotSuperset",
-        "Interval",
-        "Open",
-    ]
-    if isinstance(s, str):
-        if s in ignore_list:
-            return li
-        # "True"/"False" are boolean literals (see `f`'s handling of them),
-        # not solver-parameter references, so they're never free variables.
-        if s not in constructs and s not in ("True", "False"):
-            li.add(s)
-        return li
-    elif isinstance(s, list):
-        if s[0] == "Constants":
-            for x in s[1:-1]:
-                ignore_list.add(x[0])
-                li.update(extract_variables(x[1], li, ignore_list))
-            li.update(extract_variables(s[-1], li, ignore_list))
-        elif s[0] == "If":
-            # Mirror the calling-convention detection used by the solver's
-            # own `If` (see its docstring / comments): CortexJS flat form
-            # ["If", cond, then[, else]] vs. the Python pair form
-            # ["If", [cond, val], ..., else_val].
-            is_cortexjs_form = len(s) > 1 and (
-                not isinstance(s[1], list)
-                or (bool(s[1]) and isinstance(s[1][0], str) and s[1][0] in constructs)
-            )
-            if is_cortexjs_form:
-                for x in s[1:]:
-                    li.update(extract_variables(x, li, ignore_list))
-            else:
-                for elif_block in s[1:-1]:  # s[1] is list
-                    for x in elif_block:
-                        li.update(extract_variables(x, li, ignore_list))
-                li.update(extract_variables(s[-1], li, ignore_list))
-        elif s[0] == "Function":
-            # ["Function", body, param1, param2, ...]: parameter names (and
-            # the anonymous placeholders "_", "_1", "_2", ...) are bound
-            # locally, not free variables.
-            for p in s[2:]:
-                if isinstance(p, str):
-                    ignore_list.add(p)
-            ignore_list.update({f"_{i}" for i in range(1, 10)})
-            ignore_list.add("_")
-            if len(s) > 1:
-                li.update(extract_variables(s[1], li, ignore_list))
-        elif s[0] in ("Head", "Tail", "Hold", "IsSame", "Same"):
-            # These deliberately never evaluate their arguments either
-            # (Head/Tail/Hold work on the raw, unevaluated expression
-            # tree; IsSame/Same do a pure structural comparison of the
-            # two raw trees) - same reasoning as the unrecognized-
-            # construct case below, just for constructs that *are*
-            # recognized. A bare name inside their arguments is never
-            # resolved as a parameter reference, so it's not a free
-            # variable to supply.
-            pass
-        elif s[0] not in constructs:
-            # Unrecognized construct (e.g. "Color", "Quantity" - anything
-            # this solver doesn't implement): f() never evaluates or
-            # substitutes into such expressions either (its fallback for
-            # an unknown head is to return the whole list unchanged), so
-            # none of its arguments are free variables to supply. Treat
-            # the whole thing as opaque data rather than recursing into
-            # it, so a decorative/unrelated subtree (e.g. a color literal
-            # meant for something else downstream) doesn't get reported
-            # as a required parameter.
-            pass
+    """Return free variable names, excluding bindings local to each expression.
+
+    The optional initial result and ignored names are copied, so callers can
+    reuse either set across independent expressions.
+    """
+    result = set(li or ())
+
+    def variable_names(bindings: list[MathJSONExpression]) -> set[str]:
+        return {
+            binding[1]
+            for binding in bindings
+            if isinstance(binding, list)
+            and len(binding) == 2
+            and binding[0] == "Variable"
+            and isinstance(binding[1], str)
+        }
+
+    def visit(expr: MathJSONExpression, bound: set[str]) -> None:
+        if isinstance(expr, str):
+            if (
+                expr not in bound
+                and expr not in constructs
+                and expr not in ("True", "False")
+            ):
+                result.add(expr)
+            return
+        if not isinstance(expr, list) or not expr:
+            return
+        head = expr[0]
+        # Unknown constructs and these structural operations treat their
+        # arguments as data rather than evaluating them.
+        if not isinstance(head, str) or head not in constructs:
+            return
+        if head in ("Head", "Tail", "Hold", "IsSame", "Same"):
+            return
+        if head == "Constants":
+            local = bound.copy()
+            for binding in expr[1:-1]:
+                if isinstance(binding, list) and len(binding) == 2:
+                    # The initializer sees earlier bindings but not this one.
+                    visit(binding[1], local)
+                    if isinstance(binding[0], str):
+                        local.add(binding[0])
+            visit(expr[-1], local)
+        elif head == "Function":
+            params = {p for p in expr[2:] if isinstance(p, str)}
+            if not params:
+                params = {"_", *(f"_{i}" for i in range(1, 10))}
+            if len(expr) > 1:
+                visit(expr[1], bound | params)
+        elif head == "Reduce" and len(expr) == 7:
+            # Only the body of the legacy form binds accumulator, item and index.
+            visit(expr[1], bound)
+            visit(expr[2], bound)
+            visit(expr[3], bound | variable_names(expr[4:]))
+        elif head == "TrapezoidalIntegrate" and len(expr) == 6:
+            for arg in expr[2:5]:
+                visit(arg, bound)
+            visit(expr[1], bound | variable_names(expr[5:]))
+        elif head == "If" and len(expr) > 1 and isinstance(expr[1], list) and not (
+            expr[1] and isinstance(expr[1][0], str) and expr[1][0] in constructs
+        ):
+            # Python pair form. The CortexJS flat form uses ordinary recursion.
+            for pair in expr[1:-1]:
+                if isinstance(pair, list):
+                    for part in pair:
+                        visit(part, bound)
+            visit(expr[-1], bound)
         else:
-            for x in s[1:]:
-                li.update(extract_variables(x, li, ignore_list))
-        return li
-    else:
-        return li
+            for arg in expr[1:]:
+                visit(arg, bound)
+
+    visit(s, set(ignore_list or ()))
+    return result
