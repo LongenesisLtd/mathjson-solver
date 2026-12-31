@@ -332,3 +332,16 @@ class TestDateDiff:
     def test_timezone_aware_inputs(self):
         solver = create_solver({})
         assert solver(["DateDiffHours", "2025-01-01T00:00:00+00:00", "2025-01-01T00:00:00+02:00"]) == -2
+
+    def test_utc_z_suffix(self):
+        solver = create_solver({})
+        assert solver(["DateDiffDays", "2025-01-10T10:00:00Z", "2025-01-12T10:00:00+00:00"]) == 2
+        assert solver(["DateDiffSeconds", "2025-01-10T10:00:00.123Z", "2025-01-10T12:00:00.123+02:00"]) == 0
+
+    def test_invalid_utc_z_suffix(self):
+        from mathjson_solver import MathJSONException
+
+        solver = create_solver({})
+        for value in ("2025-01-10Z", "2025-01-10T10:00:00ZZ", "2025-01-10T10:00:00+02:00Z"):
+            with pytest.raises(MathJSONException, match="could not parse"):
+                solver(["DateDiffDays", value, "2025-01-12T10:00:00+00:00"])

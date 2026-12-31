@@ -17,6 +17,11 @@ def _try_parse_datetime(value):
         return value
     if isinstance(value, str):
         try:
+            # Python 3.10 does not recognize Z. Only attach UTC to a naive timestamp.
+            if value.endswith("Z") and value[10:11] in ("T", " "):
+                parsed = datetime.datetime.fromisoformat(value[:-1])
+                if parsed.tzinfo is None:
+                    return parsed.replace(tzinfo=datetime.timezone.utc)
             return datetime.datetime.fromisoformat(value)
         except ValueError:
             pass
