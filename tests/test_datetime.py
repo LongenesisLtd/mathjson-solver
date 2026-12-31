@@ -34,6 +34,10 @@ class TestDatetimeReturnTypes:
 class TestDatetimeArithmetic:
     """Test datetime arithmetic with string inputs/outputs."""
 
+    def test_add_days_with_utc_z_suffix(self):
+        solver = create_solver({})
+        assert solver(["Add", "2025-01-10T10:00:00Z", ["TimeDeltaDays", 1]]) == "2025-01-11T10:00:00+00:00"
+
     def test_today_plus_timedelta_returns_string(self):
         solver = create_solver({})
         result = solver(["Add", ["Today"], ["TimeDeltaDays", 7]])
@@ -337,6 +341,8 @@ class TestDateDiff:
         solver = create_solver({})
         assert solver(["DateDiffDays", "2025-01-10T10:00:00Z", "2025-01-12T10:00:00+00:00"]) == 2
         assert solver(["DateDiffSeconds", "2025-01-10T10:00:00.123Z", "2025-01-10T12:00:00.123+02:00"]) == 0
+        if sys.version_info >= (3, 11):
+            assert solver(["DateDiffDays", "2025-01-10 10:00:00 Z", "2025-01-12T10:00:00+00:00"]) == 2
 
     def test_invalid_utc_z_suffix(self):
         from mathjson_solver import MathJSONException
