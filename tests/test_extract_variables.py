@@ -44,3 +44,55 @@ def test_extract_variables(parameters, expression, expected_result):
         extract_variables(expression, set(), set([x for x in parameters.keys()]))
         == expected_result
     )
+
+
+@pytest.mark.parametrize(
+    "expression, expected",
+    [
+        ([], set()),
+        (["Add", ["Constants", ["x", 1], "x"], "x"], {"x"}),
+        (["Constants", ["x", "x"], ["y", "x"], "y"], {"x"}),
+        (["Add", ["Map", "arr", ["Function", ["Add", "y", 1], "y"]], "y"], {"arr", "y"}),
+        (["Add", ["Map", "arr", ["Function", ["Add", "_", 1]]], "_1"], {"arr", "_1"}),
+        (
+            [
+                "Reduce",
+                "items",
+                "total",
+                ["Add", "total", "item", "index", "tax"],
+                ["Variable", "total"],
+                ["Variable", "item"],
+                ["Variable", "index"],
+            ],
+            {"items", "total", "tax"},
+        ),
+        (
+            [
+                "TrapezoidalIntegrate",
+                ["Multiply", "t", "scale"],
+                "start",
+                "end",
+                "steps",
+                ["Variable", "t"],
+            ],
+            {"scale", "start", "end", "steps"},
+        ),
+    ],
+)
+def test_bound_names_are_local(expression, expected):
+    assert extract_variables(expression, set(), set()) == expected
+
+
+def test_caller_sets_are_not_modified():
+    variables = {"existing"}
+    ignored = {"known"}
+    expr = ["Function", ["Add", "param", "known", "other"], "param"]
+
+    assert extract_variables(expr, variables, ignored) == {"existing", "other"}
+    assert variables == {"existing"}
+    assert ignored == {"known"}
+
+
+def test_expression_only():
+    assert extract_variables(["Add", "a", 1]) == {"a"}
+    assert extract_variables([]) == set()
